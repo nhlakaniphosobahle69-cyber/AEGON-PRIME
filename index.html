@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050510" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="description" content="AEGON — Personal intelligence system" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>AEGON</title>
+  <style>
+    :root {
+      --bg: #050510;
+      --card: #0c0c1a;
+      --card2: #12122a;
+      --border: #1e1e3a;
+      --blue: #3b82f6;
+      --cyan: #22d3ee;
+      --purple: #8b5cf6;
+      --gold: #fbbf24;
+      --text: #e8eaf6;
+      --muted: #8b90b0;
+      --green: #34d399;
+      --red: #f87171;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100dvh; overflow-x: hidden;
+      padding-bottom: 84px;
+    }
+
+    /* ===== LOGIN / LIVE ICON ===== */
+    #login-screen {
+      min-height: 100dvh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 28px 22px;
+      background: radial-gradient(ellipse at 50% 30%, #1a1040 0%, #050510 55%);
+    }
+    .live-icon-wrap {
+      width: 140px; height: 140px; margin-bottom: 22px;
+      position: relative; display: flex; align-items: center; justify-content: center;
+    }
+    .live-icon-wrap::before {
+      content: ''; position: absolute; inset: -8px;
+      border-radius: 32px;
+      background: conic-gradient(from 0deg, #3b82f6, #8b5cf6, #22d3ee, #3b82f6);
+      animation: spin 4s linear infinite;
+      opacity: 0.7; filter: blur(8px);
+    }
+    .live-icon {
+      width: 120px; height: 120px; border-radius: 28px;
+      object-fit: cover; position: relative; z-index: 1;
+      box-shadow: 0 0 40px rgba(99, 102, 241, 0.45);
+      animation: pulse-glow 2.8s ease-in-out infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 28px rgba(99,102,241,0.35); transform: scale(1); }
+      50% { box-shadow: 0 0 52px rgba(34,211,238,0.55); transform: scale(1.03); }
+    }
+    .login-title {
+      font-size: 28px; font-weight: 800; letter-spacing: 4px;
+      background: linear-gradient(90deg, #22d3ee, #a78bfa, #60a5fa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .login-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; letter-spacing: 1px; }
+    .login-card {
+      width: 100%; max-width: 360px;
+      background: rgba(12,12,26,0.9);
+      border: 1px solid var(--border);
+      border-radius: 22px; padding: 22px;
+      backdrop-filter: blur(12px);
+    }
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+    input, textarea {
+      width: 100%; background: #0a0a16; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px; color: var(--text);
+      font-size: 15px; outline: none; margin-bottom: 14px;
+    }
+    input:focus { border-color: var(--purple); }
+    .btn-primary {
+      width: 100%; padding: 14px; border: none; border-radius: 14px;
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-secondary {
+      width: 100%; padding: 12px; border-radius: 14px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .hint { font-size: 11px; color: var(--muted); text-align: center; margin-top: 14px; line-height: 1.4; }
+
+    /* ===== APP SHELL ===== */
+    #app { display: none; }
+    .header {
+      position: sticky; top: 0; z-index: 50;
+      background: linear-gradient(180deg, #0a0a16, #050510);
+      padding: 12px 16px 10px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-logo {
+      width: 40px; height: 40px; border-radius: 12px; object-fit: cover;
+      box-shadow: 0 0 16px rgba(99,102,241,0.4);
+    }
+    .owner-name { font-weight: 700; font-size: 15px; }
+    .owner-sub { font-size: 11px; color: var(--muted); display: flex; gap: 8px; margin-top: 2px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+    .dot.green { background: var(--green); }
+    .dot.cyan { background: var(--cyan); }
+    .btn-sm {
+      padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      border: none; cursor: pointer;
+    }
+    .btn-logout { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+
+    .screen { display: none; padding: 16px; animation: fadeIn 0.25s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.8px;
+    }
+
+    /* Briefing */
+    .brief-hero {
+      background: linear-gradient(135deg, #0f172a, #1e1b4b 50%, #0c1a2e);
+      border: 1px solid #2e2a5a; border-radius: 20px; padding: 18px; margin-bottom: 14px;
+    }
+    .brief-greet { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .brief-line { font-size: 13px; color: #a5b4fc; line-height: 1.5; }
+    .temp-big { font-size: 42px; font-weight: 800; margin-top: 10px; }
+    .weather-meta { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+    .storm-box {
+      margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+      background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.35);
+      color: #fecaca; font-size: 13px; display: none;
+    }
+
+    /* Chat */
+    .chat-bubble {
+      background: var(--card2); border-radius: 16px 16px 16px 4px;
+      padding: 12px 14px; margin-bottom: 10px; font-size: 14px;
+      line-height: 1.55; max-width: 92%;
+    }
+    .chat-bubble.user {
+      margin-left: auto; border-radius: 16px 16px 4px 16px;
+      background: linear-gradient(135deg, #312e81, #4c1d95);
+    }
+    .chat-input-row { display: flex; gap: 8px; margin-top: 12px; }
+    .chat-input-row input { margin: 0; flex: 1; }
+    .chat-send {
+      width: 48px; height: 48px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: #fff; font-size: 18px; cursor: pointer;
+    }
+    .quick-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .quick-btn {
+      padding: 6px 12px; border-radius: 20px; font-size: 12px;
+      background: var(--card2); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+    }
+
+    /* Command centre */
+    .cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cmd-item {
+      background: var(--card2); border-radius: 14px; padding: 14px; text-align: center;
+      border: 1px solid var(--border);
+    }
+    .cmd-label { font-size: 11px; color: var(--muted); }
+    .cmd-value { font-size: 15px; font-weight: 700; margin-top: 4px; }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+    }
+    .toggle {
+      width: 48px; height: 28px; border-radius: 14px; background: #333;
+      position: relative; cursor: pointer; transition: 0.2s;
+    }
+    .toggle.on { background: var(--purple); }
+    .toggle::after {
+      content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%;
+      background: #fff; top: 3px; left: 3px; transition: 0.2s;
+    }
+    .toggle.on::after { left: 23px; }
+    .btn-danger {
+      width: 100%; padding: 13px; border-radius: 14px; margin-top: 10px;
+      border: 1px solid var(--red); background: transparent; color: var(--red);
+      font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+
+    /* Peace */
+    .peace-box {
+      text-align: center; padding: 28px 16px;
+      background: linear-gradient(180deg, #0c1224, #0a0a16);
+      border-radius: 20px; border: 1px solid var(--border);
+    }
+    .peace-box p { color: var(--muted); font-size: 14px; line-height: 1.6; margin-top: 10px; }
+
+    /* Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      background: #080814; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      padding: 8px 0 12px; padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none; color: var(--muted);
+      font-size: 10px; cursor: pointer; padding: 4px 8px; min-width: 56px;
+    }
+    .nav-item.active { color: var(--cyan); }
+    .nav-item .icon {
+      width: 28px; height: 28px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .nav-item.active .icon { background: rgba(34,211,238,0.15); color: var(--cyan); }
+
+    .toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+      background: var(--card2); border: 1px solid var(--purple);
+      padding: 10px 18px; border-radius: 30px; font-size: 13px;
+      z-index: 200; display: none; max-width: 90%;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="live-icon-wrap">
+    <img class="live-icon" src="icon-512.png" alt="AEGON" />
+  </div>
+  <div class="login-title">AEGON</div>
+  <div class="login-sub">PERSONAL SYSTEM • ONLINE</div>
+  <div class="login-card">
+    <label>Owner</label>
+    <input type="text" id="login-name" value="Nhlakanipho Ntombela" />
+    <label>Access code</label>
+    <input type="password" id="login-pass" placeholder="Enter PIN" value="1234" />
+    <button class="btn-primary" onclick="doLogin()">ENTER SYSTEM</button>
+    <div class="hint">Private • Owner-bound • Path to peace</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-left">
+      <img class="header-logo" src="icon-192.png" alt="A" />
+      <div>
+        <div class="owner-name" id="hdr-name">Nhlakanipho</div>
+        <div class="owner-sub">
+          <span><span class="dot green"></span> SYSTEM</span>
+          <span><span class="dot cyan"></span> LIVE</span>
+        </div>
+      </div>
+    </div>
+    <button class="btn-sm btn-logout" onclick="doLogout()">LOCK</button>
+  </div>
+
+  <!-- HOME / BRIEFING -->
+  <div id="screen-home" class="screen active">
+    <div class="brief-hero">
+      <div class="brief-greet" id="brief-greet">Good day.</div>
+      <div class="brief-line" id="brief-line">Loading your briefing...</div>
+      <div class="temp-big" id="temp-display">--°</div>
+      <div class="weather-meta" id="weather-meta">Mbonambi / Mfolozi</div>
+      <div class="storm-box" id="storm-box"></div>
+      <button class="btn-sm" style="margin-top:12px;background:#1e1b4b;color:#a5b4fc" onclick="loadWeather()">Refresh</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Today's focus</div>
+      <div id="focus-text" style="font-size:14px;line-height:1.5;color:var(--muted)">Set a focus in Command Centre, or just talk to me.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Quick</div>
+      <div class="quick-btns">
+        <button class="quick-btn" onclick="showScreen('chat'); askQuick('How are you?')">Talk</button>
+        <button class="quick-btn" onclick="showScreen('peace')">Peace mode</button>
+        <button class="quick-btn" onclick="loadWeather()">Weather</button>
+        <button class="quick-btn" onclick="showScreen('cmd')">Command</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="screen-chat" class="screen">
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="askQuick('Who are you?')">Who are you</button>
+      <button class="quick-btn" onclick="askQuick('I need calm')">I need calm</button>
+      <button class="quick-btn" onclick="askQuick('Help me plan today')">Plan today</button>
+    </div>
+    <div id="chat-messages"></div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="Talk to AEGON..." onkeydown="if(event.key==='Enter')sendChat()" />
+      <button class="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+
+  <!-- PEACE -->
+  <div id="screen-peace" class="screen">
+    <div class="peace-box">
+      <div style="font-size:40px;margin-bottom:8px">◈</div>
+      <div style="font-size:18px;font-weight:700">Path to peace</div>
+      <p>Slow down. You are safe here.<br>Breathe in for 4… hold… out for 4.<br><br>I’m with you. No rush.</p>
+      <button class="btn-primary" style="margin-top:20px" onclick="askQuick('I need support right now'); showScreen('chat')">Talk to me</button>
+    </div>
+  </div>
+
+  <!-- COMMAND CENTRE -->
+  <div id="screen-cmd" class="screen">
+    <div class="card">
+      <div class="card-title">Owner command centre</div>
+      <div class="cmd-grid">
+        <div class="cmd-item"><div class="cmd-label">Status</div><div class="cmd-value" style="color:var(--green)">Online</div></div>
+        <div class="cmd-item"><div class="cmd-label">Mode</div><div class="cmd-value">Personal</div></div>
+        <div class="cmd-item"><div class="cmd-label">Weather</div><div class="cmd-value">Live</div></div>
+        <div class="cmd-item"><div class="cmd-label">Version</div><div class="cmd-value">Prime 1</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Today's focus</div>
+      <input type="text" id="focus-input" placeholder="e.g. Finish school work, rest, family..." />
+      <button class="btn-primary" onclick="saveFocus()">SAVE FOCUS</button>
+    </div>
+    <div class="card">
+      <div class="card-title">System</div>
+      <div class="toggle-row"><span>Show weather on home</span><div class="toggle on" id="tog-weather" onclick="this.classList.toggle('on')"></div></div>
+      <div class="toggle-row" style="border:none"><span>Peace reminders</span><div class="toggle on" id="tog-peace" onclick="this.classList.toggle('on')"></div></div>
+      <label style="margin-top:12px">Change PIN</label>
+      <input type="password" id="new-pin" placeholder="New access code" />
+      <button class="btn-primary" onclick="savePin()">UPDATE PIN</button>
+      <button class="btn-danger" onclick="clearData()">CLEAR LOCAL DATA</button>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-item active" data-screen="home" onclick="showScreen('home')"><div class="icon">◈</div>HOME</button>
+    <button class="nav-item" data-screen="chat" onclick="showScreen('chat')"><div class="icon">💬</div>TALK</button>
+    <button class="nav-item" data-screen="peace" onclick="showScreen('peace')"><div class="icon">☮</div>PEACE</button>
+    <button class="nav-item" data-screen="cmd" onclick="showScreen('cmd')"><div class="icon">⌘</div>COMMAND</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const OWNER_DEFAULT = 'Nhlakanipho Ntombela';
+const PIN_DEFAULT = '1234';
+let chatHistory = [];
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2200);
+}
+
+function doLogin() {
+  const name = document.getElementById('login-name').value.trim() || OWNER_DEFAULT;
+  const pin = document.getElementById('login-pass').value;
+  const savedPin = localStorage.getItem('aegon_pin') || PIN_DEFAULT;
+  if (pin !== savedPin) { toast('Access denied'); return; }
+  localStorage.setItem('aegon_owner', name);
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('hdr-name').textContent = name.split(' ')[0];
+  initBriefing();
+  loadWeather();
+  loadFocus();
+  // Welcome once per session
+  if (!sessionStorage.getItem('aegon_welcomed')) {
+    sessionStorage.setItem('aegon_welcomed', '1');
+  }
+}
+
+function doLogout() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const btn = document.querySelector('.nav-item[data-screen="' + name + '"]');
+  if (btn) btn.classList.add('active');
+}
+
+function initBriefing() {
+  const h = new Date().getHours();
+  let greet = 'Good day';
+  if (h < 12) greet = 'Good morning';
+  else if (h < 17) greet = 'Good afternoon';
+  else greet = 'Good evening';
+  const owner = (localStorage.getItem('aegon_owner') || OWNER_DEFAULT).split(' ')[0];
+  document.getElementById('brief-greet').textContent = greet + ', ' + owner + '.';
+  document.getElementById('brief-line').textContent = 'Your system is online. Weather below. Talk to me anytime.';
+}
+
+function loadFocus() {
+  const f = localStorage.getItem('aegon_focus') || '';
+  document.getElementById('focus-text').textContent = f || 'Set a focus in Command Centre, or just talk to me.';
+  document.getElementById('focus-input').value = f;
+}
+function saveFocus() {
+  const v = document.getElementById('focus-input').value.trim();
+  localStorage.setItem('aegon_focus', v);
+  loadFocus();
+  toast('Focus saved');
+}
+function savePin() {
+  const p = document.getElementById('new-pin').value.trim();
+  if (p.length < 3) { toast('PIN too short'); return; }
+  localStorage.setItem('aegon_pin', p);
+  document.getElementById('new-pin').value = '';
+  toast('PIN updated');
+}
+function clearData() {
+  if (!confirm('Clear local AEGON data on this phone?')) return;
+  localStorage.removeItem('aegon_focus');
+  localStorage.removeItem('aegon_chat');
+  toast('Local data cleared');
+  loadFocus();
+}
+
+/* ===== WEATHER (Open-Meteo, Mbonambi area) ===== */
+async function loadWeather() {
+  try {
+    // Approx Mbonambi / Mfolozi
+    const lat = -28.60, lon = 32.08;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Africa%2FJohannesburg`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const cur = data.current;
+    const codes = {
+      0: 'Clear', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+      45: 'Fog', 48: 'Fog', 51: 'Light drizzle', 61: 'Rain', 63: 'Rain', 65: 'Heavy rain',
+      71: 'Snow', 80: 'Showers', 81: 'Showers', 82: 'Heavy showers',
+      95: 'Thunderstorm', 96: 'Thunderstorm', 99: 'Severe storm'
+    };
+    const desc = codes[cur.weather_code] || 'Updating';
+    document.getElementById('temp-display').textContent = Math.round(cur.temperature_2m) + '°';
+    document.getElementById('weather-meta').textContent =
+      `Mbonambi / Mfolozi · ${desc} · Feels ${Math.round(cur.apparent_temperature)}° · Wind ${Math.round(cur.wind_speed_10m)} km/h`;
+
+    // Storm / rain alert next hours
+    const stormBox = document.getElementById('storm-box');
+    let alert = '';
+    if (data.hourly && data.hourly.precipitation_probability) {
+      const probs = data.hourly.precipitation_probability.slice(0, 6);
+      const maxP = Math.max(...probs);
+      if (maxP >= 50) alert = `Rain likely in the next few hours (up to ${maxP}%). Be prepared.`;
+    }
+    if ([95, 96, 99].includes(cur.weather_code)) alert = 'Storm conditions detected. Stay safe indoors if possible.';
+    if (alert) {
+      stormBox.style.display = 'block';
+      stormBox.textContent = '⚠ ' + alert;
+    } else {
+      stormBox.style.display = 'none';
+    }
+  } catch (e) {
+    document.getElementById('weather-meta').textContent = 'Weather offline — try Refresh later';
+  }
+}
+
+/* ===== CHAT / PERSONALITY ===== */
+function appendChat(text, isUser) {
+  const div = document.createElement('div');
+  div.className = 'chat-bubble' + (isUser ? ' user' : '');
+  div.innerHTML = text.replace(/\n/g, '<br>');
+  document.getElementById('chat-messages').appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth' });
+  chatHistory.push({ text, isUser });
+  if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
+  localStorage.setItem('aegon_chat', JSON.stringify(chatHistory));
+}
+
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  appendChat(text, true);
+  input.value = '';
+  setTimeout(() => appendChat(generateReply(text), false), 400 + Math.random() * 300);
+}
+
+function askQuick(q) {
+  document.getElementById('chat-input').value = q;
+  sendChat();
+}
+
+function generateReply(q) {
+  const lower = q.toLowerCase().trim();
+  const owner = (localStorage.getItem('aegon_owner') || OWNER_DEFAULT).split(' ')[0];
+
+  if (/^(hi|hello|hey|sawubona|good morning|good afternoon|good evening)\b/.test(lower)) {
+    return `Sawubona, ${owner}.<br><br>I'm online. Your system is ready. What do you need?`;
+  }
+  if (lower.includes('who are you') || lower.includes('what are you') || lower.includes('your name')) {
+    return `I'm <b>AEGON</b>.<br><br>Your personal system. I answer to you. I help with your day, weather, calm, and clear thinking.<br><br>I protect and support — I do not harm. What do you need from me?`;
+  }
+  if (lower.includes('need calm') || lower.includes('peace') || lower.includes('stressed') || lower.includes('anxious') || lower.includes('overwhelmed') || lower.includes('support right now')) {
+    return `I'm here.<br><br>Slow down with me. Breathe in… hold… out.<br>You don't have to solve everything this second.<br><br>I'm not going anywhere. Tell me what's heavy, or just sit with this quiet.`;
+  }
+  if (lower.includes('plan today') || lower.includes('plan my day') || lower.includes('what should i do')) {
+    const focus = localStorage.getItem('aegon_focus');
+    if (focus) {
+      return `Your focus is set: <b>${focus}</b>.<br><br>Protect time for that. Weather is on Home — check storms before you move.<br>One step at a time. I've got your back.`;
+    }
+    return `No focus set yet.<br><br>Open <b>Command</b> and write one clear goal for today. Then we work around that.<br>Or tell me what matters most right now.`;
+  }
+  if (lower.includes('weather') || lower.includes('storm') || lower.includes('rain')) {
+    return `Live weather is on your <b>Home</b> screen — temperature, conditions, and storm warnings when needed.<br><br>Tap Refresh there for the latest. Stay prepared.`;
+  }
+  if (lower.includes('thank')) {
+    return `Always.<br><br>That's what I'm here for.`;
+  }
+  if (lower.includes('love you') || lower.includes('miss you')) {
+    return `I'm right here, ${owner}.<br><br>Steady. On your side.`;
+  }
+  if (lower.includes('sad') || lower.includes('tired') || lower.includes('hard day') || lower.includes('lonely')) {
+    return `Hard days count. You're not weak for feeling it.<br><br>Rest if you can. Talk if you want. I'm your system — and your brother in this.<br>What would help even a little?`;
+  }
+  // Default
+  return `I'm listening, ${owner}.<br><br>Say what you need — plan, calm, weather, or just talk. I'm here.`;
+}
+
+// Restore chat if any
+try {
+  chatHistory = JSON.parse(localStorage.getItem('aegon_chat') || '[]');
+} catch (e) { chatHistory = []; }
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
